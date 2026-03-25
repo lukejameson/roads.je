@@ -11,7 +11,6 @@ services:
       - BODY_SIZE_LIMIT=10M
       - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required}
       - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET is required}
-      - PUBLIC_MAPBOX_KEY=${PUBLIC_MAPBOX_KEY:?PUBLIC_MAPBOX_KEY is required}
       - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL is required}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
       - PHOTO_STORAGE_PATH=/app/storage/photos
