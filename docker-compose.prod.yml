@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: roadsgg_prod_app
+    container_name: roadsje_prod_app
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -29,11 +29,11 @@ services:
       - web
     labels:
       - 'traefik.enable=true'
-      - 'traefik.http.routers.roadsgg-prod.rule=Host(`${DOMAIN}`)'
-      - 'traefik.http.routers.roadsgg-prod.entrypoints=websecure'
-      - 'traefik.http.routers.roadsgg-prod.tls=true'
-      - 'traefik.http.routers.roadsgg-prod.tls.certresolver=letsencrypt'
-      - 'traefik.http.services.roadsgg-prod.loadbalancer.server.port=3000'
+      - 'traefik.http.routers.roadsje-prod.rule=Host(`${DOMAIN}`)'
+      - 'traefik.http.routers.roadsje-prod.entrypoints=websecure'
+      - 'traefik.http.routers.roadsje-prod.tls=true'
+      - 'traefik.http.routers.roadsje-prod.tls.certresolver=letsencrypt'
+      - 'traefik.http.services.roadsje-prod.loadbalancer.server.port=3000'
 
 volumes:
   photo_storage_prod:
