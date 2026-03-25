@@ -1,0 +1,1 @@
+ALTER TABLE "official_closures" ADD COLUMN "bus_routes_affected" text;

@@ -1,0 +1,27 @@
+# Git
+.git
+.gitignore
+
+# Node
+node_modules
+npm-debug.log
+
+# Build outputs
+.svelte-kit
+build
+
+# Development
+.vscode
+.idea
+
+# Env files (will be passed as env vars)
+.env
+.env.local
+.env.*.local
+
+# Storage
+storage
+
+# Misc
+*.md
+.DS_Store

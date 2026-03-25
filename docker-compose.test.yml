@@ -1,0 +1,44 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: roadsgg_test_app
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - ADDRESS_HEADER=CF-Connecting-IP
+      - BODY_SIZE_LIMIT=10M
+      - DATABASE_URL=${DATABASE_URL:?DATABASE_URL is required}
+      - SESSION_SECRET=${SESSION_SECRET:?SESSION_SECRET is required}
+      - PUBLIC_MAPBOX_KEY=${PUBLIC_MAPBOX_KEY:?PUBLIC_MAPBOX_KEY is required}
+      - ADMIN_EMAIL=${ADMIN_EMAIL:?ADMIN_EMAIL is required}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:?ADMIN_PASSWORD is required}
+      - PHOTO_STORAGE_PATH=/app/storage/photos
+      - EMAIL_VERIFICATION_ENABLED=${EMAIL_VERIFICATION_ENABLED:-false}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+      - EMAIL_FROM=${EMAIL_FROM:-noreply@roads.je}
+      - EMAIL_FROM_NAME=${EMAIL_FROM_NAME:-roads.je}
+      - CONTACT_EMAIL=${CONTACT_EMAIL}
+      - DOMAIN=${DOMAIN:?DOMAIN is required}
+      - PUBLIC_BUY_ME_A_COFFEE_URL=${PUBLIC_BUY_ME_A_COFFEE_URL}
+      - PUBLIC_UMAMI_WEBSITE_ID=${PUBLIC_UMAMI_WEBSITE_ID}
+      - PUBLIC_UMAMI_URL=${PUBLIC_UMAMI_URL}
+    volumes:
+      - photo_storage_test:/app/storage/photos
+    networks:
+      - web
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.roadsgg-test.rule=Host(`${DOMAIN}`)'
+      - 'traefik.http.routers.roadsgg-test.entrypoints=websecure'
+      - 'traefik.http.routers.roadsgg-test.tls=true'
+      - 'traefik.http.routers.roadsgg-test.tls.certresolver=letsencrypt'
+      - 'traefik.http.services.roadsgg-test.loadbalancer.server.port=3000'
+
+volumes:
+  photo_storage_test:
+
+networks:
+  web:
+    external: true

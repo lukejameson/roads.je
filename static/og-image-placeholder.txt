@@ -1,0 +1,35 @@
+# Open Graph Image
+
+You need to create an Open Graph image for social media sharing.
+
+## Specifications
+
+- **Filename**: og-image.png
+- **Location**: /static/og-image.png
+- **Dimensions**: 1200 x 630 pixels (recommended)
+- **Format**: PNG or JPG
+- **File size**: Under 8MB (ideally under 1MB)
+
+## Content Suggestions
+
+The image should include:
+1. Site name: "roads.je"
+2. Tagline: "Live Road Closures & Traffic Updates for Jersey"
+3. Visual: Map icon, road icon, or Jersey outline
+4. Colors: Match your brand (blue #2563eb)
+
+## Design Tips
+
+- Use high contrast text
+- Avoid fine details (will be displayed small)
+- Keep important content in center 1.91:1 safe zone
+- Test on multiple platforms (Facebook, Twitter, LinkedIn)
+
+## Testing
+
+After creating the image, test it:
+- [Facebook Sharing Debugger](https://developers.facebook.com/tools/debug/)
+- [Twitter Card Validator](https://cards-dev.twitter.com/validator)
+- [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/)
+
+Once created, the image will automatically be used for social media sharing.

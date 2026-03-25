@@ -1,0 +1,162 @@
+  📁 Files Created/Updated
+
+  New Files
+
+  1. docker-compose.test.yml - Test environment configuration
+  2. docker-compose.prod.yml - Production environment configuration
+  3. nginx/sites/roads.crazedlab.top.conf - Nginx config for test domain
+  4. .env.test.example - Test environment variables template
+  5. DEPLOYMENT.md - Comprehensive deployment guide
+  6. SETUP_CHECKLIST.md - Step-by-step setup checklist
+
+  Updated Files
+
+  1. .github/workflows/deploy.yml - Now handles both environments
+  2. nginx/sites/roads.gg.conf - Updated to use prod container name
+
+  ---
+  🔄 How It Works
+
+  Test Environment (roads.crazedlab.top)
+
+  - Push to main → Auto-deploys to test
+  - Database: roadsgg_test
+  - Container: roadsgg_test_app
+  - Directory: /opt/roads.gg-test
+
+  Production Environment (roads.gg)
+
+  - Push/merge to production → Auto-deploys to production
+  - Database: roadsgg
+  - Container: roadsgg_prod_app
+  - Directory: /opt/roads.gg
+
+  ---
+  🚀 Server Setup Steps
+
+  Follow these steps on your VPS:
+
+  1. Create Test Database
+
+  docker exec -it postgres-dev psql -U postgres -c "CREATE DATABASE roadsgg_test;"
+
+  2. Setup Test Directory
+
+  sudo mkdir -p /opt/roads.gg-test
+  sudo chown $USER:$USER /opt/roads.gg-test
+  cd /opt/roads.gg-test
+  git clone https://github.com/YOUR_USERNAME/roads.gg.git .
+  git checkout main
+
+  3. Configure Test Environment
+
+  cp .env.test.example .env
+  nano .env
+  Update: DOMAIN, DATABASE_URL, SESSION_SECRET, PUBLIC_MAPBOX_KEY, admin credentials
+
+  4. Setup Nginx
+
+  sudo ln -s /opt/roads.gg-test/nginx/sites/roads.crazedlab.top.conf /etc/nginx/sites-enabled/
+  sudo nginx -t
+  sudo systemctl reload nginx
+
+  5. Get SSL Certificate
+
+  sudo certbot certonly --nginx -d roads.crazedlab.top
+
+  6. Initial Deploy
+
+  cd /opt/roads.gg-test
+  docker compose -f docker-compose.test.yml build
+  docker compose -f docker-compose.test.yml up -d
+
+  7. Update Production (when ready)
+
+  cd /opt/roads.gg
+  git pull
+  # Use docker-compose.prod.yml going forward
+  docker compose -f docker-compose.prod.yml build
+  docker compose -f docker-compose.prod.yml up -d
+
+  ---
+  📝 Workflow
+
+  Development:
+  git add .
+  git commit -m "Your changes"
+  git push origin main
+  # ✅ Auto-deploys to roads.crazedlab.top
+
+  Release to Production:
+  git checkout production
+  git merge main
+  git push origin production
+  # ✅ Auto-deploys to roads.gg
+
+  ---Ok
+  📚 Documentation
+
+  Check these files for detailed info:
+  - DEPLOYMENT.md - Full deployment guide with troubleshooting
+  - SETUP_CHECKLIST.md - Interactive setup checklist
+
+  The build completed successfully, so everything is ready to commit and push! Let me know if you have any questions about the setup.
+
+✻ Crunched for 3m 17s
+
+❯ So when i push these changes what will happen as on the old system it would push to prod, will it just fail now? Or do i
+  need to do some set up first
+
+● Good catch! Yes, it will fail if you push to main right now because:
+
+  1. The new workflow expects /opt/roads.gg-test to exist (it doesn't yet)
+  2. It expects the test database and environment to be set up
+
+  Options:
+
+  Option 1: Setup First, Then Push (Recommended)
+
+  1. Do all the server setup from the checklist first
+  2. Once test environment is ready, push these changes to main
+  3. Everything will work smoothly
+
+  Option 2: Push to Feature Branch First
+
+  # Don't push to main yet
+  git checkout -b feature/dual-deployment
+  git add .
+  git commit -m "Add dual deployment setup"
+  git push origin feature/dual-deployment
+
+  Then:
+  1. Do server setup for test environment
+  2. Merge feature branch to main when ready
+  3. Auto-deploy to test will work
+
+  Option 3: Temporarily Disable Workflow
+
+  Before committing, update .github/workflows/deploy.yml:
+
+  name: Deploy
+
+  on:
+    push:
+      branches:
+        - DISABLED_TEMPORARILY  # Change this back to 'main' and 'production' after setup
+
+  Then:
+  1. Push changes (workflow won't trigger)
+  2. Do server setup
+  3. Re-enable workflow by changing back to main and production
+  4. Push again to trigger deployment
+
+  ---
+  My Recommendation:
+
+  I'd suggest Option 2 (feature branch) because:
+  - ✅ Your changes are safely in Git
+  - ✅ Won't break production
+  - ✅ You can test the setup thoroughly
+  - ✅ Can review changes before going live
+
+  Want me to help you create a quick setup script to make the server setup faster
