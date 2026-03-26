@@ -223,16 +223,21 @@ export class OfficialClosuresLayerManager {
       // Check if selected
       const isSelected = selectedIds.has(`official-${closure.id}`) ? 1 : 0;
 
+      // Normalize the closure type for consistent styling
+      const normalizedType = this.normalizeClosureType(closure.type);
+
       features.push({
         type: "Feature",
         properties: {
           id: closure.id,
-          type: closure.type || "",
+          type: normalizedType,
+          rawType: closure.type || "",
           workType: closure.workType || "",
           jobId: closure.jobId || "",
           upcoming: isUpcoming ? 1 : 0,
           timeInactive: isTimeInactive ? 1 : 0,
           selected: isSelected,
+          status: closure.status || "",
         },
         geometry: closure.geometry as GeoJSON.Geometry,
       });
@@ -350,15 +355,9 @@ export class OfficialClosuresLayerManager {
               "closure",
               "#dc2626",
               // Yellow - Diversion variations
-              "diversion (all vehicles)",
-              "#eab308",
-              "diversion (cars / light vehicles)",
-              "#eab308",
               "diversion",
               "#eab308",
               // Blue - One Way variations
-              "one way (all vehicles)",
-              "#3b82f6",
               "one way",
               "#3b82f6",
               "one-way",
@@ -367,10 +366,6 @@ export class OfficialClosuresLayerManager {
               "portable signals",
               "#22c55e",
               "give/take",
-              "#22c55e",
-              "stop/go (2 men)",
-              "#22c55e",
-              "stop/go (1 man)",
               "#22c55e",
               "stop/go",
               "#22c55e",
@@ -384,6 +379,9 @@ export class OfficialClosuresLayerManager {
           ],
           "line-width": [
             "case",
+            // Planned closures: slightly thinner
+            ["==", ["downcase", ["coalesce", ["get", "status"], ""]], "planned (reserved)"],
+            5,
             // Upcoming closures: normal width
             ["==", ["get", "upcoming"], 1],
             6,
@@ -395,7 +393,10 @@ export class OfficialClosuresLayerManager {
           ],
           "line-opacity": [
             "case",
-            // Finished closures: very subtle (30% opacity)
+            // Planned closures: more transparent (60% opacity)
+            ["==", ["downcase", ["coalesce", ["get", "status"], ""]], "planned (reserved)"],
+            0.6,
+            // Finished closures: very subtle (80% opacity)
             ["==", ["get", "timeInactive"], 1],
             0.8,
             // All other closures: full opacity
@@ -403,14 +404,13 @@ export class OfficialClosuresLayerManager {
           ],
           "line-dasharray": [
             "case",
+            // Planned closures: dashed pattern [4, 4]
+            ["==", ["downcase", ["coalesce", ["get", "status"], ""]], "planned (reserved)"],
+            ["literal", [4, 4]],
+            // Upcoming closures: lighter dashed [2, 2]
             ["==", ["get", "upcoming"], 1],
             ["literal", [2, 2]],
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "diversion (cars / light vehicles)",
-            ],
-            ["literal", [4, 2]],
+            // Default: solid line
             ["literal", [1, 0]],
           ],
         },
@@ -431,66 +431,25 @@ export class OfficialClosuresLayerManager {
           "symbol-spacing": 400,
           "text-field": [
             "case",
-            // Shorten long type names
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "diversion (all vehicles)",
-            ],
+            // Planned closures: show "(Planned)" prefix
+            ["==", ["downcase", ["coalesce", ["get", "status"], ""]], "planned (reserved)"],
+            ["concat", "(Planned) ", ["to-string", ["get", "type"]]],
+            // Shorten long type names for display
+            ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "diversion"],
             "Diversion",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "diversion (cars / light vehicles)",
-            ],
-            "Diversion",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "one way (all vehicles)",
-            ],
-            "One Way",
             ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "one way"],
             "One Way",
             ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "one-way"],
             "One Way",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "portable signals",
-            ],
+            ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "portable signals"],
             "Signals",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "give/take",
-            ],
+            ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "give/take"],
             "Give/Take",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "stop/go (1 man)",
-            ],
-            "Stop/Go",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "stop/go (2 men)",
-            ],
-            "Stop/Go",
             ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "stop/go"],
             "Stop/Go",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "lanes reduced",
-            ],
+            ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "lanes reduced"],
             "Lanes Reduced",
-            [
-              "==",
-              ["downcase", ["coalesce", ["get", "type"], ""]],
-              "lane closed",
-            ],
+            ["==", ["downcase", ["coalesce", ["get", "type"], ""]], "lane closed"],
             "Lane Closed",
             // Default: title case the type
             ["to-string", ["get", "type"]],
@@ -517,39 +476,66 @@ export class OfficialClosuresLayerManager {
   }
 
   /**
+   * Normalize Jersey closure type variants to base types
+   * Handles parenthetical vehicle restrictions like "One Way (Cars)"
+   */
+  private normalizeClosureType(type: string | null): string {
+    if (!type) return "";
+    const lower = type.toLowerCase().trim();
+
+    // Handle Jersey's parenthetical vehicle restrictions
+    if (lower.startsWith("one way")) return "one way";
+    if (lower.startsWith("diversion")) return "diversion";
+    if (lower.startsWith("road closed") || lower.startsWith("road closure")) return "road closed";
+    if (lower.startsWith("closure")) return "closure";
+    if (lower.startsWith("portable signals")) return "portable signals";
+    if (lower.startsWith("give/take")) return "give/take";
+    if (lower.startsWith("stop/go")) return "stop/go";
+    if (lower.startsWith("lanes reduced")) return "lanes reduced";
+    if (lower.startsWith("lane closed")) return "lane closed";
+
+    return lower;
+  }
+
+  /**
    * Get severity rank for closure type (lower = more severe)
    */
   private getClosureSeverityRank(type: string | null): number {
     if (!type) return 99;
 
-    const typeLower = type.toLowerCase();
+    // Normalize the type first to handle Jersey variants
+    const normalizedType = this.normalizeClosureType(type);
 
-    // Road Closure - Most severe
+    // Road Closure - Most severe (check before generic "closure")
     if (
-      typeLower.includes("road closure") ||
-      typeLower.includes("road closed") ||
-      typeLower === "closure"
+      normalizedType.startsWith("road closure") ||
+      normalizedType.startsWith("road closed")
     ) {
       return 1;
     }
 
+    // Closure (generic) - Most severe
+    if (normalizedType.startsWith("closure")) {
+      return 1;
+    }
+
     // Diversion - High severity
-    if (typeLower.includes("diversion")) {
+    if (normalizedType.startsWith("diversion")) {
       return 2;
     }
 
     // One Way - Medium severity
-    if (typeLower.includes("one way") || typeLower.includes("one-way")) {
+    if (normalizedType.startsWith("one way") || normalizedType.startsWith("one-way")) {
       return 3;
     }
 
     // Traffic Management - Low severity
     if (
-      typeLower.includes("portable signals") ||
-      typeLower.includes("give/take") ||
-      typeLower.includes("stop/go") ||
-      typeLower.includes("lanes reduced") ||
-      typeLower.includes("lane closed")
+      normalizedType.startsWith("portable signals") ||
+      normalizedType.startsWith("give/take") ||
+      normalizedType.startsWith("stop/go") ||
+      normalizedType.startsWith("lanes reduced") ||
+      normalizedType.startsWith("lane closed")
     ) {
       return 4;
     }

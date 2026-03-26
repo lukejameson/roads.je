@@ -186,9 +186,9 @@ export async function fetchFromArcGISLayer4(
   const fromDate = dateFrom.replace(/-/g, "");
   const toDate = dateTo.replace(/-/g, "");
 
-  // Filter: same date range, approved/in-progress status
+  // Filter: same date range, approved/in-progress/planned status
   // Consistent datetime format: YYYYMMDD HHMM
-  const whereClause = `S_DATE <= '${toDate} 2359' AND E_DATE >= '${fromDate} 0000' AND Status IN ('Approved','In Progress')`;
+  const whereClause = `S_DATE <= '${toDate} 2359' AND E_DATE >= '${fromDate} 0000' AND Status IN ('Approved','In Progress','Planned (reserved)')`;
 
   baseUrl.searchParams.set("where", whereClause);
   baseUrl.searchParams.set(
